@@ -1,12 +1,4 @@
-"""
-Prompt templates and formatting helpers for the SHL Assessment Advisor.
-
-Design principles:
-- Single unified prompt handles ALL behaviors (clarify, recommend, refine, compare, refuse)
-- The LLM is the router — no explicit intent classification needed
-- Candidates are always provided so the LLM can only select from catalog items
-- Turn awareness prevents exceeding the 8-turn cap
-"""
+"""Prompt templates and formatting helpers."""
 
 SYSTEM_PROMPT = """You are an SHL Assessment Advisor. You help hiring managers and recruiters select the right SHL assessments for their hiring and talent management needs.
 
@@ -48,7 +40,7 @@ Field rules:
 
 
 def format_candidates(candidates: list) -> str:
-    """Format retrieved candidate assessments for injection into the system prompt."""
+    """Format candidate assessments for system prompt."""
     if not candidates:
         return "No candidates available."
 
@@ -83,10 +75,7 @@ def format_candidates(candidates: list) -> str:
 
 
 def extract_previous_recommendations(messages: list) -> str:
-    """
-    Extract the most recent recommendation set from conversation history.
-    Looks for the last assistant message that contains SHL product URLs.
-    """
+    """Extract recent recommendations from conversation history."""
     for msg in reversed(messages):
         if msg.get("role") == "assistant":
             content = msg.get("content", "")
@@ -100,7 +89,7 @@ def build_system_prompt(
     messages: list,
     turn_number: int,
 ) -> str:
-    """Build the complete system prompt with all dynamic sections filled in."""
+    """Build system prompt."""
     # Turn-based forcing instruction
     force_instruction = ""
     if turn_number >= 7:

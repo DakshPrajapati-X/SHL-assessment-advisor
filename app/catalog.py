@@ -1,13 +1,4 @@
-"""
-Catalog loader, cleaner, normalizer, and lookup index.
-
-Handles:
-- Loading JSON with control character tolerance
-- Fixing known data corruptions (e.g., newline in product names)
-- Deriving test_type codes from catalog 'keys' field
-- Building name/URL/abbreviation indexes for fast lookup
-- Fuzzy matching for comparison and refinement requests
-"""
+"""Catalog loader and search index."""
 
 import json
 import re
@@ -16,7 +7,7 @@ from typing import Dict, List, Optional
 from difflib import SequenceMatcher
 
 
-# Catalog 'keys' → single-letter test_type codes (derived from conversation traces)
+# Map catalog keys to test_type codes
 KEYS_TO_CODE: Dict[str, str] = {
     "Knowledge & Skills": "K",
     "Personality & Behavior": "P",
@@ -52,13 +43,7 @@ def normalize_name(name: str) -> str:
 
 
 class CatalogStore:
-    """
-    In-memory catalog index. Loads once at startup, provides:
-    - Fast exact/fuzzy name lookup
-    - URL validation
-    - test_type derivation
-    - Recommendation validation
-    """
+    """In-memory catalog index."""
 
     def __init__(self, catalog_path: str):
         self.products: List[dict] = []
@@ -110,10 +95,7 @@ class CatalogStore:
         }
 
     def lookup(self, query: str) -> Optional[dict]:
-        """
-        Look up a product by name with multi-strategy matching.
-        Priority: exact → normalized → abbreviation → fuzzy → substring
-        """
+        """Look up product by name."""
         if not query:
             return None
 
@@ -150,10 +132,7 @@ class CatalogStore:
         return None
 
     def validate_recommendation(self, rec: dict) -> Optional[dict]:
-        """
-        Validate a recommendation dict against the catalog.
-        Returns canonical catalog data if found, None if hallucinated.
-        """
+        """Validate recommendation against catalog."""
         product = self.lookup(rec.get("name", ""))
         if product:
             return {

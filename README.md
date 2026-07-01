@@ -1,13 +1,13 @@
 # SHL Assessment Advisor
 
-A robust, stateless Conversational AI agent designed to help hiring managers seamlessly navigate the SHL Assessment Catalog (377+ tests) and find the most relevant assessments for their open roles through natural dialogue.
+A stateless Conversational AI agent designed to help hiring managers navigate the SHL Assessment Catalog and find relevant assessments for their open roles through natural dialogue.
 
 ## 🚀 Features
 
 - **Conversational Retrieval-Augmented Generation (RAG):** Uses a hybrid BM25 + FAISS (all-MiniLM-L6-v2) retrieval pipeline with Reciprocal Rank Fusion (RRF) and metadata boosting.
-- **Zero Hallucination:** Employs strict Pydantic parsing and deterministic catalog-ID validation on all LLM outputs to guarantee that *only* real SHL products are recommended.
-- **FastAPI Backend:** Fully asynchronous, lightweight API backend optimized for serverless deployments.
-- **Evaluation Suite:** Includes automated test runners to evaluate public traces (`tests/test_agent.py`) and API tests (`tests/test_api.py`).
+- **Hallucination Prevention:** Uses Pydantic parsing and catalog validation on LLM outputs to ensure only real SHL products are recommended.
+- **FastAPI Backend:** Asynchronous API backend.
+- **Evaluation Suite:** Includes test runners for public traces (`tests/test_agent.py`) and API tests (`tests/test_api.py`).
 
 ## 🛠️ Architecture
 
@@ -96,10 +96,10 @@ Process a conversational turn.
 
 ## ☁️ Deployment
 
-This project is fully containerized and configured for zero-configuration deployment to **Render.com** (Free Tier).
+This project is containerized and configured for deployment to **Render.com** (Free Tier).
 
 1. Connect your GitHub repository to Render.
 2. Select **Blueprint** and point it to the provided `render.yaml`.
 3. Add your `GEMINI_API_KEY` under the Render Environment Variables tab.
 
-*Note: The `Dockerfile` pre-downloads the embedding model and builds the FAISS indexes during the build phase to ensure lightning-fast cold starts.*
+*Note: The `Dockerfile` pre-downloads the embedding model and builds the FAISS indexes during the build phase to reduce cold start times.*

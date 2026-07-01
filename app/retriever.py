@@ -1,12 +1,4 @@
-"""
-Hybrid retrieval engine: BM25 + FAISS + RRF + Metadata Boosting.
-
-- BM25 handles keyword/exact-name matches (critical for tech assessments like "Java", "SQL")
-- FAISS handles semantic similarity (critical for vague queries like "safety-focused role")
-- RRF fuses both ranking lists without needing score calibration
-- Metadata boosting rewards matching job levels and assessment types (never eliminates)
-- Indexes are persisted to disk and reloaded on restart for fast cold starts
-"""
+"""Hybrid retrieval engine."""
 
 import os
 import pickle
@@ -20,7 +12,7 @@ from sentence_transformers import SentenceTransformer
 
 logger = logging.getLogger(__name__)
 
-# Keyword → catalog job_levels mapping for metadata boosting
+# Map keywords to job levels
 SENIORITY_MAP: Dict[str, List[str]] = {
     "entry": ["Entry-Level", "Graduate"],
     "junior": ["Entry-Level", "Graduate"],
@@ -39,7 +31,7 @@ SENIORITY_MAP: Dict[str, List[str]] = {
     "c-level": ["Director", "Executive"],
 }
 
-# Keyword → catalog keys mapping for metadata boosting
+# Map keywords to keys
 ASSESSMENT_TYPE_MAP: Dict[str, List[str]] = {
     "personality": ["Personality & Behavior"],
     "behavior": ["Personality & Behavior"],
@@ -66,10 +58,7 @@ ASSESSMENT_TYPE_MAP: Dict[str, List[str]] = {
 
 
 class HybridRetriever:
-    """
-    Hybrid BM25 + FAISS retriever with RRF fusion and metadata boosting.
-    Persists indexes to disk for fast cold starts.
-    """
+    """Hybrid search retriever."""
 
     def __init__(self, products: List[dict], persist_dir: str = "data/indexes"):
         self.products = products
@@ -90,7 +79,7 @@ class HybridRetriever:
             logger.info("Indexes built and saved")
 
     def _build_enriched_texts(self) -> List[str]:
-        """Build enriched text per product for indexing."""
+        """Build text for indexing."""
         texts = []
         for p in self.products:
             keys_str = ", ".join(p.get("keys", []))
@@ -110,7 +99,7 @@ class HybridRetriever:
         return texts
 
     def _build_indexes(self):
-        """Build BM25 and FAISS indexes from scratch."""
+        """Build search indexes."""
         # BM25
         tokenized = [text.lower().split() for text in self.enriched_texts]
         self.bm25 = BM25Okapi(tokenized)
@@ -127,7 +116,7 @@ class HybridRetriever:
         self.faiss_index.add(self.embeddings)
 
     def _save_indexes(self):
-        """Persist BM25 and FAISS indexes to disk."""
+        """Save search indexes to disk."""
         os.makedirs(self.persist_dir, exist_ok=True)
         with open(os.path.join(self.persist_dir, "bm25.pkl"), "wb") as f:
             pickle.dump(self.bm25, f)
@@ -140,7 +129,7 @@ class HybridRetriever:
             pickle.dump({"product_count": len(self.products)}, f)
 
     def _load_indexes(self) -> bool:
-        """Load persisted indexes from disk. Returns False if unavailable or stale."""
+        """Load search indexes from disk."""
         paths = {
             "bm25": os.path.join(self.persist_dir, "bm25.pkl"),
             "faiss": os.path.join(self.persist_dir, "faiss.index"),
@@ -167,10 +156,7 @@ class HybridRetriever:
             return False
 
     def extract_metadata_context(self, messages: List[dict]) -> Dict[str, List[str]]:
-        """
-        Extract metadata context from conversation using keyword matching.
-        Used for metadata boosting (never filtering).
-        """
+        """Extract metadata context from conversation."""
         all_text = " ".join(
             m.get("content", "").lower()
             for m in messages
@@ -198,9 +184,7 @@ class HybridRetriever:
         metadata_context: Optional[Dict[str, List[str]]] = None,
         top_k: int = 15,
     ) -> List[dict]:
-        """
-        Hybrid search: BM25 top-20 + FAISS top-20 → RRF merge → metadata boost → top-k.
-        """
+        """Perform search and return top_k products."""
         n_retrieve = 20
 
         # --- BM25 ---

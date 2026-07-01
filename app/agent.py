@@ -1,12 +1,4 @@
-"""
-Agent: Single LLM call per request.
-
-Pipeline: validate → retrieve → prompt → Gemini → parse → validate → respond.
-
-No intent classification. No engine routing. No branching.
-The LLM handles all behaviors (clarify, recommend, refine, compare, refuse)
-through the system prompt instructions.
-"""
+"""Agent module for handling LLM interactions."""
 
 import os
 import json
@@ -28,10 +20,7 @@ MAX_TURNS = 8
 
 
 class Agent:
-    """
-    Stateless conversational agent.
-    Each call receives full conversation history and returns the next response.
-    """
+    """Stateless agent."""
 
     def __init__(self, catalog: CatalogStore, retriever: HybridRetriever):
         self.catalog = catalog
@@ -44,7 +33,7 @@ class Agent:
         self.model_name = "gemini-2.5-flash"
 
     def chat(self, request: ChatRequest) -> ChatResponse:
-        """Process a chat request through the full pipeline."""
+        """Process a chat request."""
         messages = [m.model_dump() for m in request.messages]
         turn_number = (
             sum(
@@ -79,10 +68,7 @@ class Agent:
         return self._parse_and_validate(raw_response)
 
     def _build_query(self, messages: list) -> str:
-        """
-        Build a retrieval query from conversation history.
-        Concatenates all user messages, with the latest repeated for emphasis.
-        """
+        """Build search query from history."""
         user_msgs = [m["content"] for m in messages if m["role"] == "user"]
         if not user_msgs:
             return ""
@@ -92,7 +78,7 @@ class Agent:
         return user_msgs[0]
 
     def _format_conversation(self, messages: list) -> str:
-        """Format conversation history as a single text block for the LLM."""
+        """Format conversation for prompt."""
         parts = []
         for msg in messages:
             role_label = "User" if msg["role"] == "user" else "Assistant"
@@ -100,7 +86,7 @@ class Agent:
         return "\n\n".join(parts)
 
     def _call_llm(self, system_prompt: str, user_prompt: str) -> str:
-        """Call Gemini 2.5 Flash with JSON output mode."""
+        """Call Gemini."""
         try:
             response = self.client.models.generate_content(
                 model=self.model_name,
@@ -123,10 +109,7 @@ class Agent:
             })
 
     def _parse_and_validate(self, raw: str) -> ChatResponse:
-        """
-        Parse LLM JSON output and validate every recommendation against the catalog.
-        Strips any hallucinated products. Fixes test_type from catalog data.
-        """
+        """Parse JSON and validate recommendations."""
         # --- Parse JSON ---
         data = self._extract_json(raw)
 
@@ -159,7 +142,7 @@ class Agent:
         )
 
     def _extract_json(self, raw: str) -> dict:
-        """Extract JSON from LLM output, handling potential formatting issues."""
+        """Extract JSON from raw LLM output."""
         if not raw:
             return {}
 
