@@ -1,0 +1,31 @@
+# Environment & Virtualenvs
+.venv/
+venv/
+env/
+.env
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Data and Indexes
+data/indexes/
+!data/shl_product_catalog.json
+
+# IDEs
+.vscode/
+.idea/
+
+# Agent Brain (system artifacts, etc. if created locally)
+.system_generated/
+brain/
+scratch/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
